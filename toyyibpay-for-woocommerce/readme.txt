@@ -2,11 +2,11 @@
 Contributors: toyyibPay, zahiruliman
 Tags: payment gateway, Malaysia, fpx, woocommerce, duitnow
 Requires at least: 6.0
-Tested up to: 6.9
-Stable tag: 2.0.1
+Tested up to: 7.2
+Stable tag: 2.0.2
 Requires PHP: 7.0
 WC requires at least: 7.0
-WC tested up to: 9.5
+WC tested up to: 11.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,11 +91,52 @@ Yes, this plugin supports WooCommerce Blocks checkout.
 
 Go to WooCommerce > Settings > Payments > toyyibPay > Manage. Enable the "Enable DuitNow QR" checkbox and configure who pays the DuitNow QR admin fee (RM1 or 1%, whichever is higher). Note: Your toyyibPay account must have DuitNow QR activated.
 
+= A customer paid but the order is still "Pending payment". Why? =
+
+The plugin learns about a payment in three ways: toyyibPay notifies your site straight after payment, the customer returns to your store, and the plugin checks the payment status on a schedule (after 5 minutes, 15 minutes, 1 hour, then every hour for 24 hours). If the customer closes the page before returning and the notification does not reach your site, the scheduled check is what updates the order.
+
+These scheduled checks use WP-Cron, which only runs when someone visits your site. On a store with little traffic, a check can run hours late. For reliable timing, turn off the visit-based trigger by adding this line to `wp-config.php`:
+
+`define( 'DISABLE_WP_CRON', true );`
+
+Then ask your hosting provider, or use your hosting control panel, to set up a server cron job that loads `https://your-site.com/wp-cron.php` every 5 minutes. Replace `your-site.com` with your own domain.
+
+You can see each scheduled check under WooCommerce > Status > Scheduled Actions by searching for `bill_inquiry`.
+
+Also make sure your site is not behind a password, maintenance mode or a firewall that blocks requests from toyyibPay, or the notification after payment cannot reach it.
+
 = What if I have some other question related to toyyibPay? =
 
 Contact us on our [Facebook Page](https://www.facebook.com/toyyibpay) if you have any questions or comments about this plugin.
 
 == Changelog ==
+
+= 2.0.2 =
+* [FIXED] Failed payments were recorded as "pending" instead of "failed" — the status requery was filtering out every unsuccessful transaction
+* [FIXED] Merchants who accept Credit/Debit Card and charge the transaction fee to the customer were silently absorbing the card fee themselves
+* [FIXED] DuitNow QR payments confirmed through an unsigned callback are now verified against the toyyibPay API instead of being ignored
+* [FIXED] Paid orders could stay "Pending payment" when the payment callback was lost or rejected — the order is now confirmed with toyyibPay as soon as the customer returns to the store
+* [FIXED] A callback whose signature did not match was silently discarded; the payment is now verified with the toyyibPay API instead, and a warning asks you to check your User SecretKey
+* [SECURITY] Unsigned callbacks are only accepted for a bill that belongs to the order they name
+* [FIXED] The payment return page did nothing for merchant accounts whose return URL omits the bill code
+* [FIXED] Percentage split payments could send a fractional cent amount, quietly shifting the remainder onto the merchant
+* [FIXED] Duplicate bills were created when a customer retried a checkout that had timed out
+* [FIXED] PHP 8 warnings when the gateway was used before its settings had been saved
+* [IMPROVED] Payment callbacks are now verified strictly against signed POST data
+* [IMPROVED] Successful payments are checked against the order total before the order is completed
+* [IMPROVED] Payment status is now rechecked over 24 hours (5 min, 15 min, 1 hour, then hourly) instead of once
+* [IMPROVED] Every payment attempt on a bill is now recorded as its own order note, so repeated failures are all visible
+* [IMPROVED] Repeated callbacks for the same transaction are ignored, preventing duplicate order notes
+* [IMPROVED] A warning is now shown if your User SecretKey is not accepted by toyyibPay
+* [IMPROVED] Account warnings now stay visible until resolved, instead of appearing once and disappearing
+* [IMPROVED] Billing phone numbers are normalised to the format toyyibPay accepts
+* [IMPROVED] Clearer checkout errors from toyyibPay, and a warning when DuitNow QR is enabled alongside a card-only payment channel
+* [IMPROVED] The gateway is now hidden on stores that do not use MYR
+* [IMPROVED] Orders below RM1.00 are rejected at checkout rather than failing at the bank page
+* [IMPROVED] WooCommerce Blocks checkout script now declares its dependencies correctly
+* [IMPROVED] Reduced overhead on page loads unrelated to payment
+* [IMPROVED] Declared WooCommerce as a plugin dependency (WordPress 6.5+)
+* [IMPROVED] Tested up to WordPress 7.2
 
 = 2.0.1 =
 * Improved callback reliability for payment status updates
@@ -178,6 +219,9 @@ Contact us on our [Facebook Page](https://www.facebook.com/toyyibpay) if you hav
 * Initial release. Yay!
 
 == Upgrade Notice ==
+
+= 2.0.2 =
+Important payment-accuracy fixes: failed payments are no longer logged as pending, card transaction fees are charged correctly, and DuitNow QR confirmations are verified against the toyyibPay API. Strongly recommended for all users.
 
 = 2.0.1 =
 Hotfix: Improved payment callback reliability, bill requery mechanism, and return URL security. Recommended update for all users.

@@ -26,17 +26,25 @@ final class WC_ToyyibPay_Blocks_Support extends AbstractPaymentMethodType {
     // Scripts/handles to be registered for this payment method
     public function get_payment_method_script_handles() {
 
-          
-		wp_register_script( 'wc-toyyibpay-blocks-integration', TFW_PLUGIN_URL . '/assets/build/frontend/blocks.js', array(), TFW_PLUGIN_VER, true );
+        $asset_file = TFW_PLUGIN_DIR . '/assets/build/frontend/blocks.asset.php';
+        $asset      = file_exists( $asset_file ) ? require $asset_file : array();
+
+        // The bundle depends on react, wc-blocks-registry, wc-settings,
+        // wp-html-entities and wp-i18n. Registering with an empty dependency
+        // array only worked because WooCommerce happens to enqueue those first.
+        $dependencies = isset( $asset['dependencies'] ) ? $asset['dependencies'] : array();
+        $version      = isset( $asset['version'] ) ? $asset['version'] : TFW_PLUGIN_VER;
+
+        wp_register_script(
+            'wc-toyyibpay-blocks-integration',
+            TFW_PLUGIN_URL . 'assets/build/frontend/blocks.js',
+            $dependencies,
+            $version,
+            true
+        );
 
         return array( 'wc-toyyibpay-blocks-integration' );
 
-    }
-
-    private function define( $name, $value ) {
-    if ( ! defined( $name ) ) {
-        define( $name, $value );
-    }
     }
 
     // Data for payment method script
